@@ -59,7 +59,7 @@ async fetch(req){
 const u=new URL(req.url),path=u.pathname;
 if(path.startsWith('/_registry/')){
  if(path==='/_registry/list'&&req.method==='GET'){const all=await this.storage.get('connectors')||{},token=(req.headers.get('Authorization')||'').replace(/^Bearer /,''),owner=await hash(token);return json(Object.values(all).filter(x=>x.ownerDigest===owner).map(({digest,ownerDigest,...v})=>v))}
- if(path==='/_registry/rate-limit'&&req.method==='POST'){const ip=b.ip||'unknown',now=Date.now(),entry=await this.storage.get('rate:'+ip)||{start:now,count:0};if(now-entry.start>3600000){entry.start=now;entry.count=0}entry.count++;await this.storage.put('rate:'+ip,entry,{expirationTtl:3600});return entry.count>10?json({error:'Rate limited'},429):json({ok:true})}
+ if(path==='/_registry/rate-limit'&&req.method==='POST'){let b={};try{b=await req.json()}catch{}const ip=b.ip||'unknown',now=Date.now(),entry=await this.storage.get('rate:'+ip)||{start:now,count:0};if(now-entry.start>3600000){entry.start=now;entry.count=0}entry.count++;await this.storage.put('rate:'+ip,entry,{expirationTtl:3600});return entry.count>10?json({error:'Rate limited'},429):json({ok:true})}
  let b={};try{b=await req.json()}catch{}
  const all=await this.storage.get('connectors')||{};
  if(path==='/_registry/create'){all[b.id]={id:b.id,digest:b.digest,ownerDigest:b.ownerDigest,name:b.name,createdAt:b.createdAt,enabled:true};await this.storage.put('connectors',all);return json({ok:true})}
