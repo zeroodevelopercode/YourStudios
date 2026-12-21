@@ -47,7 +47,7 @@ if(path==='/connectors'){
  return finish(json({error:'Unknown action'},400));
 }
 if(!['/mcp','/bridge'].includes(path))return finish(json({error:'Not found'},404));
-const key=url.searchParams.get('key');if(!key||key.length>200)return finish(json({error:'Unauthorized'},401));
+const queryKey=url.searchParams.get('key');const bearerKey=bearer;const key=queryKey||bearerKey;if(!key||key.length>200)return finish(json({error:'Unauthorized'},401));
 const digest=await hash(key),check=await registry.fetch('https://internal/_registry/verify?digest='+digest);
 if(!check.ok)return finish(json({error:'Unauthorized'},401));
 const record=await check.json();if(!record?.enabled||!record?.id)return finish(json({error:'Unauthorized'},401));
