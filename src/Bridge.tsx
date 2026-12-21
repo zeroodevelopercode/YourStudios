@@ -19,13 +19,5 @@ export default function Bridge({project,onRemote,visible,projectId}:{project:Pro
  }catch(e){if(!stopped)setStatus(String(e))}finally{busy=false}}
  void tick();const timer=setInterval(tick,1000);return()=>{stopped=true;clearInterval(timer)};
  },[connection]);
- if(!visible)return null;
- async function connect(){if(connection){setConnection(null);setStatus('Disconnected');return}try{
- const u=new URL(url);if(u.protocol!=='https:'&&u.hostname!=='localhost')throw Error('Gunakan HTTPS');
- if(u.pathname==='/mcp'&&u.searchParams.get('key')){const catalog=new URL('/bridge',u.origin);catalog.searchParams.set('key',u.searchParams.get('key')!);catalog.searchParams.set('catalog','1');const cr=await fetch(catalog);if(!cr.ok)throw Error('Catalog tidak tersedia');const data=await cr.json();if(!data.projects?.some((p:{id:string})=>p.id===projectId))throw Error('Project belum tersinkron');const sr=await fetch(catalog,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({projects:data.projects,active:projectId})});if(!sr.ok)throw Error('Gagal memilih project');localStorage.setItem('ys-connector-url-v1',url);const endpoint=new URL('/bridge',u.origin);endpoint.searchParams.set('key',u.searchParams.get('key')!);endpoint.searchParams.set('projectId',projectId);setConnection({endpoint:endpoint.toString(),headers:{'Content-Type':'application/json'}})}
- else if(token.length>=32){setConnection({endpoint:u.origin+'/bridge?projectId='+encodeURIComponent(projectId),headers:{'Content-Type':'application/json',Authorization:'Bearer '+token}})}
- else throw Error('Masukkan URL MCP yang berisi ?key= atau URL Worker dan device token lama');
- setStatus('Connecting');
- }catch(e){setStatus(e instanceof Error?e.message:String(e))}}
- return <div className="props"><b>MCP Bridge</b><label>Connector URL<input value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://.../mcp?key=..."/></label><label>Legacy device token (opsional)<input type="password" value={token} onChange={e=>setToken(e.target.value)} autoComplete="off"/></label><button onClick={connect}>{connection?'Disconnect':'Connect'}</button><p>{status}</p></div>
+ return null;
 }
