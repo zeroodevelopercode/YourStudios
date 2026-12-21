@@ -5,8 +5,11 @@
 .lobby{height:100%;overflow:auto;background:#11151b;padding:clamp(12px,3vw,32px);color:#e4e9ef}.lobby-inner{max-width:1050px;margin:auto;display:grid;gap:14px}.hero,.stat,.projects{background:#1c232d;border:1px solid #343d49;border-radius:16px;padding:16px}.hero,.stat,.section-head,.lobby-links{display:flex;align-items:center;gap:12px}.hero h1,.hero p,.section-head h2{margin:0}.hero h1{font-size:clamp(24px,4vw,38px);letter-spacing:-1px}.hero p{margin-top:3px;color:#a9b7c6}.logo-mark{display:grid;place-items:center;background:#24454c;color:#77c4cb;border-radius:14px;width:58px;height:58px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat>svg{color:#76bfc5}.stat div{display:grid;gap:3px}.stat span{color:#a9b7c6;font-size:13px}.stat strong{font-size:22px}.stat .offline{font-size:14px}.offline i{display:inline-block;width:8px;height:8px;background:#8995a3;border-radius:50%}.section-head{justify-content:space-between}.section-head h2{font-size:18px}.primary{background:#53a4ac;color:#102126;border-color:#53a4ac;font-weight:600}.empty{padding:20px 0;color:#a9b7c6;font-size:14px}.project-list{display:grid;gap:7px;margin-top:12px}.project-row{justify-content:start;width:100%;text-align:left}.project-row span:first-of-type{flex:1}.lobby-links{justify-content:flex-end}.lobby-links button{background:transparent}.overlay{position:absolute;inset:0;background:#0009;display:grid;place-items:center;z-index:10}.dialog{width:min(380px,85%);background:#1c232d;border:1px solid #394451;border-radius:16px;padding:18px}.dialog form{display:grid;gap:10px;margin-top:14px}.dialog input{background:#111820;color:#fff;border:1px solid #394451;border-radius:8px;padding:10px;width:100%}.editor-panels{display:flex;gap:4px}.editor-panels button{font-size:0}.editor-panels button svg{width:19px;height:19px}.editor header{flex-wrap:wrap}.editor header .actions{flex-wrap:wrap}.editor{height:100%}
 @media(max-height:500px){.lobby{padding:12px}.lobby-inner{gap:8px}.hero,.stat,.projects{padding:10px}.logo-mark{width:42px;height:42px}.hero h1{font-size:25px}.empty{padding:10px 0}.lobby-links button{min-height:30px}.stat strong{font-size:17px}}
 
-/* Keep the viewport unrotated: Three.js controls use screen coordinates. */
-.landscape-shell{position:relative}.fullscreen-toggle{position:absolute;right:12px;top:10px;z-index:5;background:#252d38;font-size:12px;min-height:32px}
+
+.landscape-shell{position:relative}
+.fullscreen-toggle{position:absolute;right:12px;top:10px;z-index:5;background:#252d38;font-size:12px;min-height:32px}
 .lobby .hero{padding-right:110px}.editor header{padding-right:115px}
-.rotate-prompt{display:none}
-@media (orientation:portrait) and (max-width:900px){.rotate-prompt{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#11151b;padding:24px}.rotate-prompt h2{margin:0}.rotate-prompt p{max-width:320px}.rotate-prompt button{margin-top:8px}}
+@media (orientation:portrait) {
+ .landscape-shell{position:absolute;left:0;top:0;width:100dvh;height:100vw;transform-origin:top left;transform:translateX(100vw) rotate(90deg)}
+ .editor{height:100%}
+}
