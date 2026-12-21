@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {Copy,RefreshCw,Pencil,KeyRound,Check} from 'lucide-react';
-const API='https://yourstudios.dhikaalfharizza22.workers.dev';
+const API='https://yourstudios.zelldacoder.my.id';
+function migrateUrl(value:string){try{const u=new URL(value);if(u.hostname==='yourstudios.dhikaalfharizza22.workers.dev'){u.hostname='yourstudios.zelldacoder.my.id';return u.toString()}}catch{}return value}
 const SESSION='ys-connector-session-v1',URL_KEY='ys-connector-url-v1',KEYS='ys-connector-keys-v1';
 type Connector={id:string;name:string;createdAt:string;enabled:boolean};
 function readKeys():Record<string,string>{try{return JSON.parse(localStorage.getItem(KEYS)||'{}')}catch{return {}}}
@@ -8,7 +9,7 @@ function deviceId(){let id=localStorage.getItem('ys-device-id-v1');if(!id){id=cr
 export default function Connectors(){
  const [session,setSession]=useState(()=>localStorage.getItem(SESSION)||'');
  const [items,setItems]=useState<Connector[]>([]);
- const [url,setUrl]=useState(()=>localStorage.getItem(URL_KEY)||'');
+ const [url,setUrl]=useState(()=>{const u=migrateUrl(localStorage.getItem(URL_KEY)||'');if(u)localStorage.setItem(URL_KEY,u);return u});
  const [message,setMessage]=useState('Memeriksa koneksi…');
  const [busy,setBusy]=useState(false);
  const [editing,setEditing]=useState(false),[newName,setNewName]=useState('');
