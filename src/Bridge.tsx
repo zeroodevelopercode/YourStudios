@@ -1,12 +1,12 @@
 import {useEffect,useRef,useState} from 'react';
 import type {Item} from './scene';
 type Project={items:Item[];selected:string|null};
+type Connection={endpoint:string;headers:Record<string,string>};
 export default function Bridge({project,onRemote,visible}:{project:Project;onRemote:(p:Project)=>void;visible:boolean}){
- const [url,setUrl]=useState('');const [token,setToken]=useState('');const [connection,setConnection]=useState<{url:string;token:string}|null>(null);const [status,setStatus]=useState('');
+ const [url,setUrl]=useState('');const [token,setToken]=useState('');const [connection,setConnection]=useState<Connection|null>(null);const [status,setStatus]=useState('');
  const latest=useRef(project);latest.current=project;const remote=useRef(onRemote);remote.current=onRemote;
  useEffect(()=>{if(!connection)return;let stopped=false,busy=false,revision=0,last='',ready=false;
- const headers={'Content-Type':'application/json',Authorization:'Bearer '+connection.token};
- const endpoint=connection.url.replace(/\/+$/,'')+'/bridge';
+ const headers=connection.headers,endpoint=connection.endpoint;
  async function tick(){if(busy||stopped)return;busy=true;try{
  const response=await fetch(endpoint,{headers});if(!response.ok)throw Error('HTTP '+response.status);const s=await response.json();
  if(stopped)return;
@@ -19,5 +19,12 @@ export default function Bridge({project,onRemote,visible}:{project:Project;onRem
  void tick();const timer=setInterval(tick,1000);return()=>{stopped=true;clearInterval(timer)};
  },[connection]);
  if(!visible)return null;
- return <div className="props"><b>MCP Bridge</b><label>Server URL<input value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://device.example.com"/></label><label>Device token<input type="password" value={token} onChange={e=>setToken(e.target.value)} autoComplete="off"/></label><button onClick={()=>{if(connection){setConnection(null);setStatus('Disconnected');return}try{const u=new URL(url);if(u.protocol!=='https:'&&u.hostname!=='localhost')throw Error('Gunakan HTTPS');if(token.length<32)throw Error('Token minimal 32 karakter');setStatus('Connecting');setConnection({url,token})}catch(e){setStatus(String(e))}}}>{connection?'Disconnect':'Connect'}</button><p>{status}</p></div>
+ function connect(){if(connection){setConnection(null);setStatus('Disconnected');return}try{
+ const u=new URL(url);if(u.protocol!=='https:'&&u.hostname!=='localhost')throw Error('Gunakan HTTPS');
+ if(u.pathname==='/mcp'&&u.searchParams.get('key')){const endpoint=new URL('/bridge',u.origin);endpoint.searchParams.set('key',u.searchParams.get('key')!);setConnection({endpoint:endpoint.toString(),headers:{'Content-Type':'application/json'}})}
+ else if(token.length>=32){setConnection({endpoint:u.origin+'/bridge',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token}})}
+ else throw Error('Masukkan URL MCP yang berisi ?key= atau URL Worker dan device token lama');
+ setStatus('Connecting');
+ }catch(e){setStatus(e instanceof Error?e.message:String(e))}}
+ return <div className="props"><b>MCP Bridge</b><label>Connector URL<input value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://.../mcp?key=..."/></label><label>Legacy device token (opsional)<input type="password" value={token} onChange={e=>setToken(e.target.value)} autoComplete="off"/></label><button onClick={connect}>{connection?'Disconnect':'Connect'}</button><p>{status}</p></div>
 }
