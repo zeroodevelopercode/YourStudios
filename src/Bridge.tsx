@@ -3,8 +3,9 @@ import type {Item} from './scene';
 type Project={items:Item[];selected:string|null};
 type Connection={endpoint:string;headers:Record<string,string>};
 export default function Bridge({project,onRemote,visible}:{project:Project;onRemote:(p:Project)=>void;visible:boolean}){
- const [url,setUrl]=useState('');const [token,setToken]=useState('');const [connection,setConnection]=useState<Connection|null>(null);const [status,setStatus]=useState('');
+ const [url,setUrl]=useState(()=>localStorage.getItem('ys-connector-url-v1')||'');const [token,setToken]=useState('');const [connection,setConnection]=useState<Connection|null>(null);const [status,setStatus]=useState('');
  const latest=useRef(project);latest.current=project;const remote=useRef(onRemote);remote.current=onRemote;
+ useEffect(()=>{if(connection||!url)return;try{const u=new URL(url);const key=u.searchParams.get('key');if(!key)return;const endpoint=new URL('/bridge',u.origin);endpoint.searchParams.set('key',key);setConnection({endpoint:endpoint.toString(),headers:{'Content-Type':'application/json'}});setStatus('Connecting to YourStudios MCP...')}catch{setStatus('Connector URL tidak valid')}},[]);
  useEffect(()=>{if(!connection)return;let stopped=false,busy=false,revision=0,last='',ready=false;
  const headers=connection.headers,endpoint=connection.endpoint;
  async function tick(){if(busy||stopped)return;busy=true;try{
