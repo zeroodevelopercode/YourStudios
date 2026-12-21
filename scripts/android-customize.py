@@ -33,6 +33,8 @@ public class MainActivity extends BridgeActivity {
 }
 """)
 # Replace generated launcher icons with a custom studio cube mark.
+import subprocess, sys
+subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--user', 'Pillow'])
 from PIL import Image, ImageDraw
 for folder in (root/'res').glob('mipmap-*'):
     for name in ('ic_launcher.png','ic_launcher_round.png','ic_launcher_foreground.png'):
