@@ -1,0 +1,11 @@
+name = "yourstudios-mcp"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+[[durable_objects.bindings]]
+name = "SCENES"
+class_name = "Scene"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Scene"]
