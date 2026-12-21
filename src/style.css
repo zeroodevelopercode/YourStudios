@@ -9,7 +9,9 @@
 .landscape-shell{position:relative}
 .fullscreen-toggle{position:absolute;right:12px;top:10px;z-index:5;background:#252d38;font-size:12px;min-height:32px}
 .lobby .hero{padding-right:110px}.editor header{padding-right:115px}
+/* Never rotate the page: the browser must use the device's real orientation. */
 @media (orientation:portrait) {
- .landscape-shell{position:absolute;left:0;top:0;width:100dvh;height:100vw;transform-origin:top left;transform:translateX(100vw) rotate(90deg)}
- .editor{height:100%}
+ .landscape-shell{width:100%;height:100dvh;transform:none}
+ .landscape-shell::after{content:"Putar HP ke landscape untuk membuka YourStudios.";position:absolute;inset:0;z-index:20;background:#11151b;color:#e4e9ef;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px 24px 100px;font-size:18px;pointer-events:auto}
+ .fullscreen-toggle{z-index:21;top:calc(50% + 30px);left:50%;right:auto;transform:translateX(-50%);background:#53a4ac;color:#102126;white-space:nowrap;padding:10px 16px}
 }
