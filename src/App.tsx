@@ -13,9 +13,6 @@ const [projects,setProjects]=useState<SavedProject[]>(readProjects);
 const [active,setActive]=useState<string|null>(null);
 const [modal,setModal]=useState<'new'|'credits'|'contact'|'connectors'|null>(null);
 const [name,setName]=useState('');
-const [fullscreen,setFullscreen]=useState(false);
-useEffect(()=>{const sync=()=>setFullscreen(!!document.fullscreenElement);document.addEventListener('fullscreenchange',sync);return()=>document.removeEventListener('fullscreenchange',sync)},[]);
-async function toggleFullscreen(){try{if(document.fullscreenElement){try{(screen.orientation as any)?.unlock?.()}catch{}await document.exitFullscreen()}else{await document.documentElement.requestFullscreen();try{await (screen.orientation as any)?.lock?.('landscape')}catch{}}}catch{setFullscreen(false)}}
 const current=projects.find(p=>p.id===active);
 function persist(next:SavedProject[]){setProjects(next);localStorage.setItem(storageKey,JSON.stringify(next))}
 function create(e:React.FormEvent){e.preventDefault();const n=name.trim();if(!n)return;const p={id:globalThis.crypto?.randomUUID?.() ?? ('p-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)),name:n};persist([...projects,p]);setName('');setModal(null);setActive(p.id)}
