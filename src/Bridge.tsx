@@ -19,5 +19,5 @@ export default function Bridge({project,onRemote,visible,projectId}:{project:Pro
  }catch(e){if(!stopped)setStatus(String(e))}finally{busy=false}}
  void tick();const timer=setInterval(tick,1000);return()=>{stopped=true;clearInterval(timer)};
  },[connection]);
- return null;
+ return <div role="status" style={{position:'fixed',bottom:8,right:8,zIndex:20,background:'#20242b',color:'#eee',padding:'6px 10px',borderRadius:5,fontSize:12}}>{status||'MCP belum terhubung'}</div>;
 }
