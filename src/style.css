@@ -42,3 +42,34 @@
 .connector-message{color:#8bd0d5;overflow-wrap:anywhere}
 .connector-warning{color:#a9b7c6;line-height:1.5}
 @media(max-width:480px){.connector-create{grid-template-columns:1fr}.connector-create button{width:100%}.dialog:has(.connectors-panel){width:min(94%,560px);padding:14px}}
+
+/* Monochrome glass workspace */
+:root{color-scheme:dark;--glass:rgba(38,39,43,.72);--line:rgba(255,255,255,.12);--muted:#a5a5ad;--ink:#f2f2f4}
+body,.landscape-shell{background:#101114;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+.lobby{background:radial-gradient(ellipse at 12% 0%,#34363d 0%,transparent 48%),radial-gradient(ellipse at 95% 90%,#26272c 0%,transparent 45%),#111216;padding:clamp(14px,3vw,36px)}
+.lobby-inner{max-width:1000px;min-height:100%;display:flex;flex-direction:column;gap:18px}
+.hero,.projects,.dialog,.lobby-footer,header,aside,.addmenu{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 8px 32px #0003}
+.hero{padding:20px;display:flex;align-items:center;gap:14px;border-radius:22px}
+.hero-name{flex:1;min-width:0}.hero h1{font-size:clamp(25px,4vw,38px);font-weight:650;letter-spacing:-1.6px}.hero p{color:var(--muted);font-size:13px}
+.logo-mark{background:linear-gradient(145deg,#505157,#25262b);color:#f4f4f5;border:1px solid #ffffff26;border-radius:16px;flex-shrink:0}
+button{background:rgba(255,255,255,.055);border:1px solid var(--line);color:#e9e9ed;border-radius:12px;transition:background .15s,border-color .15s}
+button:hover,button.active{background:rgba(255,255,255,.14);border-color:#ffffff42;color:white}
+.primary{background:#e8e8eb;color:#18191d;border-color:#e8e8eb;font-weight:650}
+.primary:hover{background:white;color:#111}
+.connector-button{padding:10px 14px;white-space:nowrap}
+.projects{padding:20px;border-radius:22px;flex:1;min-height:140px}
+.section-head h2{font-size:20px;letter-spacing:-.5px}.section-head p{margin:3px 0 0;color:var(--muted);font-size:12px}
+.project-list{gap:0;margin-top:16px;border-top:1px solid var(--line)}
+.project-row{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 6px;gap:12px}
+.project-row svg,.empty svg{color:#b7b8c0}.project-row span:last-child{color:var(--muted);font-size:22px}
+.empty{display:flex;align-items:center;gap:12px;color:var(--muted);padding:26px 0}
+.lobby-footer{display:flex;justify-content:space-between;gap:16px;align-items:center;border-radius:18px;padding:14px 20px}
+.lobby-footer div{display:grid;gap:3px}.lobby-footer span{font-size:11px;color:var(--muted)}.lobby-footer strong{font-size:14px;font-weight:550;letter-spacing:.1px}
+.editor header{padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}.editor .brand>svg{color:#e0e0e5}
+.tools button,.viewtools button,.actions button{background:rgba(34,35,40,.85);backdrop-filter:blur(14px)}
+.tools button.active,.actions button.active{background:#505159;color:white;border-color:#ffffff45}
+.tools .add{background:#dedee3;color:#191a1e;border-color:#dedee3}
+aside{border-radius:18px}.dialog{border-radius:20px}.dialog input,.connectors-panel input,.connectors-panel textarea,.xyz input{background:#191a1f;border-color:var(--line)}
+.connector-intro,.connector-message{color:#d5d5dd}.connector-url{background:#26272d;border-color:var(--line)}
+@media(max-height:500px){.lobby-inner{gap:10px}.hero,.projects{padding:12px 16px}.lobby-footer{padding:8px 16px}.hero h1{font-size:26px}.logo-mark{width:44px;height:44px}.empty{padding:12px 0}}
+@media(max-width:480px){.connector-button span{display:none}.lobby-footer{padding:10px}.hero{padding-right:12px}.projects{padding:12px}.primary{font-size:13px}}
