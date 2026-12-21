@@ -94,3 +94,31 @@ aside{border-radius:18px}.dialog{border-radius:20px}.dialog input,.connectors-pa
 .connector-list{border-left:1px solid var(--line);padding-left:16px}
 .connector-item>button{flex:1;justify-content:flex-start;min-width:0}
 @media(max-width:520px){.connector-layout{gap:10px;padding:10px}.connector-list{padding-left:8px}.connector-item{flex-wrap:wrap}.connector-page .brand small{font-size:10px}}
+
+/* Five-pixel geometry throughout the interface. */
+*,*::before,*::after{border-radius:5px!important}
+.connection-screen{flex:1;min-height:0;overflow:auto;display:grid;place-items:center;padding:20px}
+.connection-card{width:min(100%,720px);display:grid;gap:14px;padding:20px;background:#202126;border:1px solid #ffffff18}
+.connection-heading{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #ffffff16}
+.connection-icon{width:40px;height:40px;display:grid;place-items:center;background:#303138}
+.connection-heading h2{font-size:18px;margin:0}.connection-heading p{font-size:12px;margin:3px 0 0;color:var(--muted)}
+.connection-live{margin-left:auto;font-size:11px;color:#b9d9c0;padding:5px 8px;background:#26332b}
+.key-name-row{display:flex;align-items:center;gap:8px;min-height:38px}
+.key-name-row strong{font-size:15px;flex:1}
+.icon-button{min-height:32px;width:34px}
+.key-rename{display:flex;gap:6px;width:100%}
+.key-rename input,.endpoint-row input{min-width:0;flex:1;width:100%;background:#15161a;color:#f1f1f3;border:1px solid #45464d;padding:10px;font:inherit}
+.key-rename button{min-width:58px}
+.connection-label{font-size:10px;letter-spacing:1px;color:#a5a5ad;font-weight:650}
+.key-value{font:12px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;background:#15161a;border:1px solid #ffffff18;padding:12px;user-select:all}
+.endpoint-row{display:flex;gap:7px;min-width:0}
+.endpoint-row input{font-size:11px}
+.endpoint-row button{flex-shrink:0}
+.regenerate-button{justify-self:start;background:#34353b;border:1px solid #55565d;padding:9px 12px}
+.connection-message{margin:0;color:#a5a5ad;font-size:12px}
+.file-open-button{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:34px;padding:6px;background:rgba(34,35,40,.85);border:1px solid var(--line);cursor:pointer}
+.file-open-button input{display:none}
+.export-format{min-height:34px;max-width:65px;padding:4px 6px;background:#222329;color:#eee;border:1px solid var(--line);font:inherit}
+.editor .actions{flex-wrap:nowrap;min-width:0}
+.editor .actions button,.editor .actions .file-open-button{flex-shrink:0}
+@media(max-width:600px){.connection-screen{padding:12px}.connection-card{padding:14px}.endpoint-row{flex-wrap:wrap}.endpoint-row input{flex-basis:100%}.editor header{align-items:flex-start}.editor .actions{overflow-x:auto;max-width:100%;padding-bottom:2px}.editor .brand strong{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
