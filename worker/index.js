@@ -1,13 +1,18 @@
-const kinds=['cube','sphere','cylinder','plane'];
+const kinds=['cube','sphere','cylinder','plane','mesh'];
 const vec={type:'array',items:{type:'number'},minItems:3,maxItems:3};
 const tools=[
 {name:'get_scene',description:'Read the active YourStudios 3D scene',inputSchema:{type:'object',properties:{}}},
-{name:'add_shape',description:'Add a cube, sphere, cylinder, or plane',inputSchema:{type:'object',properties:{kind:{type:'string',enum:kinds},position:vec},required:['kind']}},
+{name:'add_shape',description:'Add a cube, sphere, cylinder, or plane',inputSchema:{type:'object',properties:{kind:{type:'string',enum:['cube','sphere','cylinder','plane']},position:vec},required:['kind']}},
+{name:'add_custom_mesh',description:'Create editable mesh geometry from vertices and polygon faces. Vertex coordinates are local; faces use zero-based indices.',inputSchema:{type:'object',properties:{name:{type:'string'},vertices:{type:'array',items:{type:'array',items:{type:'number'},minItems:3,maxItems:3},minItems:3,maxItems:5000},faces:{type:'array',items:{type:'array',items:{type:'integer'},minItems:3,maxItems:16},minItems:1,maxItems:10000},position:vec,color:{type:'string'}},required:['vertices','faces']}},
+{name:'add_bezier_curve',description:'Create a smooth tube mesh along a Bezier path. Provide 2-32 control points in world coordinates and a tube radius.',inputSchema:{type:'object',properties:{name:{type:'string'},points:{type:'array',items:vec,minItems:2,maxItems:32},radius:{type:'number',minimum:0.01,maximum:2},segments:{type:'integer',minimum:8,maximum:128},radialSegments:{type:'integer',minimum:3,maximum:16},color:{type:'string'}},required:['points']}},
+{name:'extrude_polygon',description:'Extrude a 2D polygon outline along Y to create a solid mesh.',inputSchema:{type:'object',properties:{name:{type:'string'},polygon:{type:'array',items:{type:'array',items:{type:'number'},minItems:2,maxItems:2},minItems:3,maxItems:128},height:{type:'number',minimum:0.001},position:vec,color:{type:'string'}},required:['polygon','height']}},
+{name:'join_meshes',description:'Join mesh objects into one editable mesh. Existing mesh IDs are removed after successful join.',inputSchema:{type:'object',properties:{ids:{type:'array',items:{type:'string'},minItems:2,maxItems:100},name:{type:'string'}},required:['ids']}},
+{name:'bridge_edge_loops',description:'Connect two ordered edge loops with quad faces. Each loop must contain the same number of vertex indices.',inputSchema:{type:'object',properties:{id:{type:'string'},loopA:{type:'array',items:{type:'integer'},minItems:3},loopB:{type:'array',items:{type:'integer'},minItems:3}},required:['id','loopA','loopB']}},
 {name:'update_shape',description:'Update a shape by ID',inputSchema:{type:'object',properties:{id:{type:'string'},position:vec,rotation:vec,scale:vec,color:{type:'string'}},required:['id']}},
 {name:'delete_shape',description:'Delete a shape by ID',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']}}];
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const validVec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
-const valid=i=>i&&typeof i.id==='string'&&typeof i.name==='string'&&kinds.includes(i.kind)&&validVec(i.position)&&validVec(i.rotation)&&validVec(i.scale)&&/^#[0-9a-f]{6}$/i.test(i.color);
+const valid=i=>i&&typeof i.id==='string'&&typeof i.name==='string'&&kinds.includes(i.kind)&&validVec(i.position)&&validVec(i.rotation)&&validVec(i.scale)&&/^#[0-9a-f]{6}$/i.test(i.color)&&(i.kind!=='mesh'||(Array.isArray(i.vertices)&&i.vertices.length>=3&&i.vertices.length<=5000&&i.vertices.every(validVec)&&Array.isArray(i.faces)&&i.faces.length<=10000&&i.faces.every(f=>Array.isArray(f)&&f.length>=3&&f.length<=16&&f.every(n=>Number.isInteger(n)&&n>=0&&n<i.vertices.length))));
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 async function hash(s){return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))}
 function randomKey(){const b=crypto.getRandomValues(new Uint8Array(32));return btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -85,7 +90,38 @@ if(path.startsWith('/_registry/')){
  try{
   const name=m.params?.name,a=m.params?.arguments||{};
   if(name==='get_scene')return reply({content:[{type:'text',text:JSON.stringify(s)}]});
-  if(name==='add_shape'){if(!kinds.includes(a.kind)||(a.position&&!validVec(a.position))||s.items.length>=500)throw Error('Invalid shape');const i={id:crypto.randomUUID(),name:a.kind+' '+(s.items.length+1),kind:a.kind,position:a.position||[0,0,0],rotation:[0,0,0],scale:[1,1,1],color:'#8fa6b8'};s.items.push(i);s.selected=i.id}
+  const makeMesh=(name,vertices,faces,position=[0,0,0],color='#8fa6b8')=>({id:crypto.randomUUID(),name,kind:'mesh',position,rotation:[0,0,0],scale:[1,1,1],color,vertices,faces});
+  if(name==='add_custom_mesh'){
+   if(!Array.isArray(a.vertices)||!Array.isArray(a.faces))throw Error('vertices and faces are required');
+   const i=makeMesh(a.name||'Custom Mesh',a.vertices,a.faces,a.position||[0,0,0],a.color||'#8fa6b8');if(!valid(i))throw Error('Invalid mesh geometry');s.items.push(i);s.selected=i.id;
+  }
+  else if(name==='add_bezier_curve'){
+   const pts=a.points;if(!Array.isArray(pts)||pts.length<2||pts.length>32||!pts.every(validVec))throw Error('Provide 2-32 valid control points');
+   const seg=Math.max(8,Math.min(128,a.segments||48)),radial=Math.max(3,Math.min(16,a.radialSegments||8)),radius=Math.max(.01,Math.min(2,a.radius||.08));
+   const bez=(t)=>{let q=pts.map(p=>p.slice());for(let n=q.length-1;n>0;n--)for(let j=0;j<n;j++)q[j]=q[j].map((v,k)=>v*(1-t)+q[j+1][k]*t);return q[0]};
+   const vertices=[],faces=[];
+   for(let i=0;i<=seg;i++){const t=i/seg,p=bez(t),tan=bez(Math.min(1,t+.001)).map((v,k)=>v-bez(Math.max(0,t-.001))[k]),len=Math.hypot(...tan)||1;const d=tan.map(v=>v/len);let ref=Math.abs(d[1])<.9?[0,1,0]:[1,0,0];let cross=[d[1]*ref[2]-d[2]*ref[1],d[2]*ref[0]-d[0]*ref[2],d[0]*ref[1]-d[1]*ref[0]],cl=Math.hypot(...cross)||1;cross=cross.map(v=>v/cl);const up=[d[1]*cross[2]-d[2]*cross[1],d[2]*cross[0]-d[0]*cross[2],d[0]*cross[1]-d[1]*cross[0]];
+    for(let j=0;j<radial;j++){const th=j/radial*Math.PI*2;vertices.push(p.map((v,k)=>v+radius*(cross[k]*Math.cos(th)+up[k]*Math.sin(th))))}}
+   for(let i=0;i<seg;i++)for(let j=0;j<radial;j++){const x=i*radial+j,y=i*radial+(j+1)%radial,z=(i+1)*radial+(j+1)%radial,q=(i+1)*radial+j;faces.push([x,y,z,q])}
+   const m=makeMesh(a.name||'Bezier Curve',vertices,faces,[0,0,0],a.color||'#8fa6b8');if(!valid(m))throw Error('Generated curve is invalid');s.items.push(m);s.selected=m.id;
+  }
+  else if(name==='extrude_polygon'){
+   const p=a.polygon,h=Number(a.height);if(!Array.isArray(p)||p.length<3||p.length>128||!p.every(v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))||!Number.isFinite(h)||h<=0)throw Error('Invalid polygon or height');
+   const n=p.length,vertices=[...p.map(v=>[v[0],-h/2,v[1]]),...p.map(v=>[v[0],h/2,v[1]])],faces=[];
+   faces.push(Array.from({length:n},(_,i)=>n-1-i));faces.push(Array.from({length:n},(_,i)=>n+i));
+   for(let i=0;i<n;i++){const j=(i+1)%n;faces.push([i,j,n+j,n+i])}
+   const m=makeMesh(a.name||'Extruded Mesh',vertices,faces,a.position||[0,0,0],a.color||'#8fa6b8');if(!valid(m))throw Error('Generated extrusion is invalid');s.items.push(m);s.selected=m.id;
+  }
+  else if(name==='join_meshes'){
+   if(!Array.isArray(a.ids)||a.ids.length<2)throw Error('Select at least two meshes');const selected=a.ids.map(id=>s.items.find(x=>x.id===id));if(selected.some(x=>!x)||selected.some(x=>x.kind!=='mesh'))throw Error('All selected objects must be meshes');
+   const vertices=[],faces=[];for(const x of selected){const off=vertices.length;for(let j=0;j<x.vertices.length;j++)vertices.push(x.vertices[j].map((v,k)=>v*x.scale[k]+x.position[k]));for(const f of x.faces)faces.push(f.map(n=>n+off))}
+   const m=makeMesh(a.name||'Joined Mesh',vertices,faces);if(!valid(m))throw Error('Joined mesh exceeds geometry limits');s.items=s.items.filter(x=>!a.ids.includes(x.id));s.items.push(m);s.selected=m.id;
+  }
+  else if(name==='bridge_edge_loops'){
+   const m=s.items.find(x=>x.id===a.id);if(!m||m.kind!=='mesh')throw Error('Mesh not found');const A=a.loopA,B=a.loopB;if(!Array.isArray(A)||!Array.isArray(B)||A.length<3||A.length!==B.length||A.some(i=>!Number.isInteger(i)||i<0||i>=m.vertices.length)||B.some(i=>!Number.isInteger(i)||i<0||i>=m.vertices.length))throw Error('Edge loops must have matching valid vertex indices');
+   for(let j=0;j<A.length;j++){const k=(j+1)%A.length;m.faces.push([A[j],A[k],B[k],B[j]])}if(!valid(m))throw Error('Bridge produced invalid geometry');
+  }
+  else if(name==='add_shape'){if(!kinds.includes(a.kind)||(a.position&&!validVec(a.position))||s.items.length>=500)throw Error('Invalid shape');const i={id:crypto.randomUUID(),name:a.kind+' '+(s.items.length+1),kind:a.kind,position:a.position||[0,0,0],rotation:[0,0,0],scale:[1,1,1],color:'#8fa6b8'};s.items.push(i);s.selected=i.id}
   else if(name==='update_shape'){const i=s.items.find(i=>i.id===a.id);if(!i)throw Error('Shape not found');const n={...i};for(const k of ['position','rotation','scale','color'])if(a[k]!==undefined)n[k]=a[k];if(!valid(n))throw Error('Invalid shape');Object.assign(i,n)}
   else if(name==='delete_shape'){if(!s.items.some(i=>i.id===a.id))throw Error('Shape not found');s.items=s.items.filter(i=>i.id!==a.id);if(s.selected===a.id)s.selected=null}
   else throw Error('Unknown tool');
