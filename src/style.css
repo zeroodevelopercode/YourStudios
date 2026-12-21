@@ -15,3 +15,10 @@
  .landscape-shell::after{content:"Putar HP ke landscape untuk membuka YourStudios.";position:absolute;inset:0;z-index:20;background:#11151b;color:#e4e9ef;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px 24px 100px;font-size:18px;pointer-events:auto}
  .fullscreen-toggle{z-index:21;top:calc(50% + 30px);left:50%;right:auto;transform:translateX(-50%);background:#53a4ac;color:#102126;white-space:nowrap;padding:10px 16px}
 }
+
+/* Match the vertical tool rail; shape picker opens beside the plus. */
+.tools .add{position:static;left:auto;bottom:auto;width:38px;height:38px;padding:7px}
+.addmenu{left:56px;top:10px;bottom:auto;z-index:4}
+.viewtools button{width:38px;height:38px}
+.editor header .brand button{flex-shrink:0}
+@media(max-height:500px){.tools .add{width:33px;height:33px;padding:5px}.addmenu{left:49px}}
