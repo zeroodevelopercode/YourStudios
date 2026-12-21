@@ -12,10 +12,10 @@ const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).joi
 async function hash(s){return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))}
 function randomKey(){const b=crypto.getRandomValues(new Uint8Array(32));return btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 export default {async fetch(req,env){
-const origin=req.headers.get('Origin');const allowed=(env.ALLOWED_ORIGINS||'https://zeroodevelopercode.github.io,https://zelldacoder.my.id,https://www.zelldacoder.my.id').split(',').map(x=>x.trim());
-if(origin&&!allowed.includes(origin))return json({error:'Origin denied'},403);
+const origin=req.headers.get('Origin');const allowed=[...new Set(['https://zeroodevelopercode.github.io','https://zelldacoder.my.id','https://www.zelldacoder.my.id',...(env.ALLOWED_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean)])];
 const cors=origin?{'Access-Control-Allow-Origin':origin,'Vary':'Origin','Access-Control-Allow-Headers':'Authorization, Content-Type, MCP-Protocol-Version, Mcp-Session-Id','Access-Control-Allow-Methods':'GET, POST, OPTIONS'}:{};
 const finish=r=>{const h=new Headers(r.headers);for(const [k,v] of Object.entries(cors))h.set(k,v);return new Response(r.body,{status:r.status,headers:h})};
+if(origin&&!allowed.includes(origin))return finish(json({error:'Origin denied'},403));
 if(req.method==='OPTIONS')return finish(new Response(null,{status:204}));
 const url=new URL(req.url),path=url.pathname;
 let devices;try{devices=JSON.parse(env.DEVICE_TOKENS||'{}')}catch{return finish(json({error:'Server configuration error'},500))}
