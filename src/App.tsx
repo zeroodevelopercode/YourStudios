@@ -14,6 +14,7 @@ const [active,setActive]=useState<string|null>(null);
 const [modal,setModal]=useState<'new'|'credits'|'contact'|'connectors'|null>(null);
 const [name,setName]=useState('');
 const current=projects.find(p=>p.id===active);
+useEffect(()=>{if(!active)return;const raw=localStorage.getItem('ys-connector-url-v1');if(!raw)return;try{const u=new URL(raw),key=u.searchParams.get('key');if(!key)return;const endpoint=new URL('/bridge',u.origin);endpoint.searchParams.set('key',key);endpoint.searchParams.set('catalog','1');void fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({projects:projects.map(({id,name})=>({id,name})),active})}).catch(()=>{})}catch{}},[active,projects]);
 useEffect(()=>{
  if(modal==='connectors')return;
  let stopped=false,busy=false,lastSelection:string|null|undefined=undefined;
