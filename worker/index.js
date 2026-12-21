@@ -20,24 +20,28 @@ if(req.method==='OPTIONS')return finish(new Response(null,{status:204}));
 const url=new URL(req.url),path=url.pathname;
 let devices;try{devices=JSON.parse(env.DEVICE_TOKENS||'{}')}catch{return finish(json({error:'Server configuration error'},500))}
 const auth=req.headers.get('Authorization')||'',bearer=auth.startsWith('Bearer ')?auth.slice(7):'';
-let admin=false;for(const key of Object.values(devices)){if(typeof key==='string'&&key.length>=32&&bearer&&await hash(bearer)===await hash(key)){admin=true;break}}
 const registry=env.SCENES.get(env.SCENES.idFromName('_connector_registry'));
 if(path==='/connectors'){
- if(!admin)return finish(json({error:'Unauthorized'},401));
- if(req.method==='GET')return finish(await registry.fetch('https://internal/_registry/list'));
+ if(req.method==='GET'){
+  if(!bearer)return finish(json({error:'Missing connector management session'},401));
+  return finish(await registry.fetch('https://internal/_registry/list',{headers:{Authorization:'Bearer '+bearer}}));
+ }
  if(req.method!=='POST')return finish(json({error:'Method not allowed'},405));
  let body;try{body=await req.json()}catch{return finish(json({error:'Invalid JSON'},400))}
  if(body.action==='create'){
-  const id=crypto.randomUUID(),key=randomKey(),digest=await hash(key),name=String(body.name||'My Connector').trim().slice(0,60)||'My Connector';
-  const r=await registry.fetch('https://internal/_registry/create',{method:'POST',body:JSON.stringify({id,digest,name,createdAt:new Date().toISOString()})});
+  const ip=req.headers.get('CF-Connecting-IP')||'unknown';
+  const limit=await registry.fetch('https://internal/_registry/rate-limit',{method:'POST',body:JSON.stringify({ip})});
+  if(!limit.ok)return finish(json({error:'Too many connector creations. Try again later.'},429));
+  const id=crypto.randomUUID(),key=randomKey(),manageToken=randomKey(),digest=await hash(key),ownerDigest=await hash(manageToken),name=String(body.name||'YourStudios').trim().slice(0,60)||'YourStudios',createdAt=new Date().toISOString();
+  const r=await registry.fetch('https://internal/_registry/create',{method:'POST',body:JSON.stringify({id,digest,ownerDigest,name,createdAt})});
   if(!r.ok)return finish(r);
-  return finish(json({id,name,key,url:`${url.origin}/mcp?key=${encodeURIComponent(key)}`,createdAt:new Date().toISOString()}));
+  return finish(json({id,name,key,manageToken,url:`${url.origin}/mcp?key=${encodeURIComponent(key)}`,createdAt,enabled:true}));
  }
- if(body.action==='revoke'||body.action==='enable'){
-  return finish(await registry.fetch('https://internal/_registry/toggle',{method:'POST',body:JSON.stringify({id:body.id,enabled:body.action==='enable'})}));
- }
+ if(!bearer)return finish(json({error:'Missing connector management session'},401));
+ const ownerDigest=await hash(bearer);
+ if(body.action==='revoke'||body.action==='enable')return finish(await registry.fetch('https://internal/_registry/toggle',{method:'POST',headers:{Authorization:'Bearer '+bearer},body:JSON.stringify({id:body.id,enabled:body.action==='enable'})}));
  if(body.action==='rotate'){
-  const key=randomKey(),digest=await hash(key),r=await registry.fetch('https://internal/_registry/rotate',{method:'POST',body:JSON.stringify({id:body.id,digest})});
+  const key=randomKey(),digest=await hash(key),r=await registry.fetch('https://internal/_registry/rotate',{method:'POST',headers:{Authorization:'Bearer '+bearer},body:JSON.stringify({id:body.id,digest})});
   if(!r.ok)return finish(r);return finish(json({id:body.id,key,url:`${url.origin}/mcp?key=${encodeURIComponent(key)}`}));
  }
  return finish(json({error:'Unknown action'},400));
@@ -54,12 +58,13 @@ constructor(ctx,env){this.ctx=ctx;this.storage=ctx.storage}
 async fetch(req){
 const u=new URL(req.url),path=u.pathname;
 if(path.startsWith('/_registry/')){
- if(path==='/_registry/list'&&req.method==='GET'){const all=await this.storage.get('connectors')||{};return json(Object.values(all).map(({digest,...v})=>v))}
+ if(path==='/_registry/list'&&req.method==='GET'){const all=await this.storage.get('connectors')||{},token=(req.headers.get('Authorization')||'').replace(/^Bearer /,''),owner=await hash(token);return json(Object.values(all).filter(x=>x.ownerDigest===owner).map(({digest,ownerDigest,...v})=>v))}
+ if(path==='/_registry/rate-limit'&&req.method==='POST'){const ip=b.ip||'unknown',now=Date.now(),entry=await this.storage.get('rate:'+ip)||{start:now,count:0};if(now-entry.start>3600000){entry.start=now;entry.count=0}entry.count++;await this.storage.put('rate:'+ip,entry,{expirationTtl:3600});return entry.count>10?json({error:'Rate limited'},429):json({ok:true})}
  let b={};try{b=await req.json()}catch{}
  const all=await this.storage.get('connectors')||{};
- if(path==='/_registry/create'){all[b.id]={id:b.id,digest:b.digest,name:b.name,createdAt:b.createdAt,enabled:true};await this.storage.put('connectors',all);return json({ok:true})}
+ if(path==='/_registry/create'){all[b.id]={id:b.id,digest:b.digest,ownerDigest:b.ownerDigest,name:b.name,createdAt:b.createdAt,enabled:true};await this.storage.put('connectors',all);return json({ok:true})}
  if(path==='/_registry/verify'){const digest=u.searchParams.get('digest'),r=Object.values(all).find(x=>x.digest===digest&&x.enabled);return r?json({id:r.id,enabled:true}):json({error:'Not found'},404)}
- if(path==='/_registry/toggle'||path==='/_registry/rotate'){const r=all[b.id];if(!r)return json({error:'Not found'},404);if(path.endsWith('toggle'))r.enabled=!!b.enabled;else r.digest=b.digest;await this.storage.put('connectors',all);return json({ok:true})}
+ if(path==='/_registry/toggle'||path==='/_registry/rotate'){const r=all[b.id],token=(req.headers.get('Authorization')||'').replace(/^Bearer /,''),owner=await hash(token);if(!r||r.ownerDigest!==owner)return json({error:'Not found'},404);if(path.endsWith('toggle'))r.enabled=!!b.enabled;else r.digest=b.digest;await this.storage.put('connectors',all);return json({ok:true})}
  return json({error:'Not found'},404);
  }
  let s=await this.storage.get('scene')||{items:[],selected:null,revision:0};
