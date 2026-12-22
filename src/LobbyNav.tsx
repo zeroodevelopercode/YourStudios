@@ -1,0 +1,25 @@
+import {useState} from 'react';
+import {Menu,Home,KeyRound,RotateCcw,Plus,Info,Mail,Copy,X} from 'lucide-react';
+type P={id:string;name:string};
+const API='https://yourstudios.zelldacoder.my.id';
+export default function LobbyNav({projects,onOpen,onDelete,onCreate,onRestore}:{projects:P[];onOpen:(id:string)=>void;onDelete:(p:P)=>void;onCreate:(name:string)=>void;onRestore:(p:P[])=>void}){
+ const [page,setPage]=useState('home'),[nav,setNav]=useState(false),[dialog,setDialog]=useState(''),[name,setName]=useState(''),[code,setCode]=useState(''),[msg,setMsg]=useState(''),[progress,setProgress]=useState<string[]|null>(null),[busy,setBusy]=useState(false);
+ const url=localStorage.getItem('ys-connector-url-v1')||'';
+ let phone='';try{phone=new URL(url).searchParams.get('key')||''}catch{}
+ async function copy(s:string){try{await navigator.clipboard.writeText(s);setMsg('Disalin.')}catch{setMsg('Tidak bisa menyalin.')}} 
+ async function setup(){setBusy(true);try{const r=await fetch(API+'/connectors',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'create',name:'YourStudios',deviceId:localStorage.getItem('ys-device-id-v1')||crypto.randomUUID()})});const d=await r.json();if(!r.ok)throw Error(d.error);localStorage.setItem('ys-connector-url-v1',d.url);localStorage.setItem('ys-connector-session-v1',d.manageToken);localStorage.setItem('ys-connector-keys-v1',JSON.stringify({[d.id]:d.key}));setMsg('MCP siap.')}catch(e){setMsg(String(e))}finally{setBusy(false)}}
+ async function restore(){setBusy(true);setMsg('');setProgress([]);try{const key=code.trim();const r=await fetch(API+'/bridge?restore=1&key='+encodeURIComponent(key));if(!r.ok)throw Error('Kode tidak valid atau server belum siap');const d=await r.json();if(!Array.isArray(d.projects))throw Error('Respons pemulihan tidak valid');localStorage.setItem('ys-connector-url-v1',API+'/mcp?key='+encodeURIComponent(key));const list:P[]=d.projects.filter((p:P)=>p&&typeof p.id==='string'&&typeof p.name==='string');for(let i=0;i<list.length;i++){setProgress(list.slice(0,i+1).map(p=>p.name));await new Promise(r=>setTimeout(r,150))}onRestore(list);setMsg(list.length+' project dipulihkan.');setCode('');}catch(e){setMsg(String(e))}finally{setBusy(false)}}
+ const go=(p:string)=>{setPage(p);setNav(false);setMsg('');setProgress(null)};
+ return <div className="ys-shell" onClick={()=>{if(nav)setNav(false)}}>
+ <button className="ys-handle" aria-label="Buka navigasi" onClick={e=>{e.stopPropagation();setNav(!nav)}}><span/></button>
+ <div className={'ys-nav '+(nav?'open':'')} onClick={e=>e.stopPropagation()}>
+ {[[Home,'Lobby','home'],[Plus,'New project','new'],[KeyRound,'MCP','mcp'],[RotateCcw,'Recovery','recovery'],[Info,'Credits','credits'],[Mail,'Contact','contact']].map(([I,label,p])=>{const Icon=I as typeof Home;return <button key={String(p)} title={String(label)} aria-label={String(label)} onClick={()=>{setNav(false);if(p==='new'){setDialog('new');setName('')}else go(String(p))}}><Icon size={20}/></button>})}
+ </div>
+ <div className="ys-pages" key={page}>
+ {page==='home'?<><div className="ys-list">{projects.length?projects.map(p=><div className="ys-project" key={p.id}><button onClick={()=>onOpen(p.id)}><Home size={17}/>{p.name}</button><button aria-label={'Hapus '+p.name} onClick={()=>onDelete(p)}><X size={16}/></button></div>):<p>Belum ada project.</p>}</div></>:page==='mcp'?<section className="ys-panel"><h2>MCP</h2>{url?<><label>URL key</label><input readOnly value={url}/><button onClick={()=>void copy(url)}><Copy size={16}/> Copy URL</button><label>ID phone</label><button onClick={()=>void copy(phone)}><Copy size={16}/> Copy ID phone</button><p>ID ini adalah kode akses pemulihan. Simpan secara pribadi.</p></>:<button disabled={busy} onClick={()=>void setup()}>Buat koneksi MCP</button>}</section>:page==='recovery'?<section className="ys-panel"><h2>Recovery</h2><label>Code phone</label><input value={code} onChange={e=>setCode(e.target.value)} placeholder="Masukkan ID phone"/><button disabled={busy||!code.trim()} onClick={()=>void restore()}>Pulihkan project</button></section>:page==='credits'?<section className="ys-panel"><h2>Credits</h2><p>Developed by zello</p></section>:<section className="ys-panel"><h2>Contact developer</h2><a href="https://wa.me/6285181207025">Hubungi developer</a></section>}
+ {msg&&<p className="ys-message">{msg}</p>}
+ </div>
+ {dialog==='new'&&<div className="overlay" onClick={()=>setDialog('')}><section className="dialog" onClick={e=>e.stopPropagation()}><h2>New project</h2><form onSubmit={e=>{e.preventDefault();if(name.trim()){onCreate(name.trim());setDialog('');go('home')}}}><input autoFocus placeholder="Nama project" value={name} onChange={e=>setName(e.target.value)}/><button disabled={!name.trim()}>Create project</button><button type="button" onClick={()=>setDialog('')}>Batal</button></form></section></div>}
+ {busy&&progress!==null&&<div className="overlay"><section className="dialog"><h2>Memulihkan project…</h2>{progress.map((n,i)=><p key={i}>✓ {n}</p>)}</section></div>}
+ </div>
+}
