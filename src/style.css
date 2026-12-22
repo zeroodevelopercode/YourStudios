@@ -43,3 +43,20 @@ aside{right:10px;top:64px;bottom:10px;width:min(270px,70%);padding:12px;overflow
 .endpoint-row input{flex:1}
 .flow{list-style-position:inside;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:12px;font-size:13px}
 @media (orientation:portrait) and (max-width:700px){.landscape-shell::after{content:"Putar HP ke landscape untuk membuka YourStudios.";position:absolute;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}}
+
+/* Device recovery and a compact studio surface */
+:root{--bg:#101419;--panel:#1a2027;--line:#303a45;--ink:#e8edf1;--mute:#9aa8b5;--accent:#80c6cc}
+button,select,.file-open-button{border-radius:8px;transition:background-color .12s,border-color .12s}
+.hero{padding:14px 0 20px;border-bottom:1px solid var(--line)}
+.hero-name h1{font-size:25px;letter-spacing:-.045em}
+.projects{padding-top:16px}
+.section-head h2,.connection-heading h2{font-size:19px;letter-spacing:-.025em}
+.project-card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:5px}
+.project-row{border:0;background:transparent;min-height:48px}
+.project-card .icon-button{align-self:center;background:transparent;border:0;color:var(--mute)}
+.editor>header{background:#171d24;gap:8px}
+.tools,.viewtools,.addmenu,aside,.notice{background:#1a2027f2;box-shadow:0 5px 18px #0003}
+.connection-card{gap:14px}
+.recovery-box{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.recovery-box textarea{width:100%;min-height:70px;resize:vertical;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px;font:12px monospace}
+.recovery-box button{align-self:flex-start}
