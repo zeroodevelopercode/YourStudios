@@ -39,7 +39,7 @@ export default function Connectors(){
    const merged=[...old];for(const p of data.projects)if(!merged.some((x:{id:string})=>x.id===p.id))merged.push(p);
    localStorage.setItem('yourstudios-projects-v1',JSON.stringify(merged));
    localStorage.setItem(SESSION,d.session);localStorage.setItem(URL_KEY,d.url);localStorage.setItem(KEYS,JSON.stringify(d.keys||{}));
-   setSession(d.session);setUrl(d.url);setRestoreOpen(false);setRestoreCode('');setBackup('');await load(d.session);setMessage('Project dan koneksi dipulihkan. Kembali ke lobby.');
+   setSession(d.session);setUrl(d.url);setRestoreOpen(false);setRestoreCode('');setBackup('');if(d.session)await load(d.session);setMessage('Project dan koneksi dipulihkan. Kembali ke lobby.');
   }catch(e){setMessage(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
  }
  async function copyBackup(){try{await navigator.clipboard.writeText(backup);setMessage('Kode pemulihan disalin. Simpan di tempat aman.')}catch{setMessage('Salin kode secara manual dari kolom.')}} 
