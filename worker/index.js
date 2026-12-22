@@ -107,6 +107,10 @@ if(path==='/bridge'&&u.searchParams.get('capture')){
  }
  return json({error:'Method not allowed'},405);
 }
+if(path==='/bridge'&&u.searchParams.get('restore')==='1'&&req.method==='GET'){
+ const rows=await db(device,'list');
+ return json({projects:rows.map(p=>({id:p.external_id,name:p.name})).filter(p=>typeof p.id==='string'&&typeof p.name==='string')});
+}
 const catalog=await this.storage.get('catalog')||[];let pending=await this.storage.get('pending')||[];
 if(path==='/bridge'&&u.searchParams.get('catalog')){
  if(req.method!=='POST')return json({error:'Method not allowed'},405);
