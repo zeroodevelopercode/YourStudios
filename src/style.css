@@ -91,3 +91,11 @@ button.active,.primary,button.add{background:#aebfc9;border-color:#aebfc9;color:
 .ys-handle span{width:4px;height:36px}
 .ys-nav{top:50%;right:34px;bottom:auto;left:auto;max-height:calc(100dvh - 16px);overflow-y:auto;transform:translate(12px,-50%) scale(.94);transform-origin:center right}
 .ys-nav.open{transform:translate(0,-50%) scale(1)}
+
+/* Corner grip follows the lower-right screen edge in landscape */
+.ys-handle{position:fixed;top:auto;left:auto;right:0;bottom:0;transform:none;width:56px;height:56px;min-width:0;min-height:0;padding:0;border:0;background:transparent;z-index:30}
+.ys-handle .ys-corner{display:block;width:56px;height:56px;overflow:visible;filter:drop-shadow(0 0 3px #0009);pointer-events:none}
+.ys-corner path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ys-nav{top:auto;bottom:62px;right:8px;left:auto;max-height:calc(100dvh - 70px);transform:translate(12px,12px) scale(.94);transform-origin:bottom right;transition:opacity .18s ease,transform .18s ease,visibility .18s;-webkit-transition:opacity .18s ease,-webkit-transform .18s ease,visibility .18s}
+.ys-nav.open{transform:translate(0,0) scale(1)}
+.ys-pages{padding-right:64px}
