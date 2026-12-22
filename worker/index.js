@@ -9,6 +9,7 @@ async function db(key,op,data={}) {
 const kinds=['cube','sphere','cylinder','plane','cone','torus','mesh'];
 const vec={type:'array',items:{type:'number'},minItems:3,maxItems:3};
 const tools=[
+{name:'capture_viewport',description:'Capture the current open YourStudios viewport as an image. Requires the project editor to be open and connected. Use after modeling to visually inspect results.',inputSchema:{type:'object',properties:{}}},
 {name:'list_projects',description:'List saved projects for this device',inputSchema:{type:'object',properties:{}}},
 {name:'get_project',description:'Get active project ID and name',inputSchema:{type:'object',properties:{}}},
 {name:'select_project',description:'Select an existing project by external ID',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']}},
@@ -94,6 +95,18 @@ if(path.startsWith('/_registry/')){
  return json({error:'Not found'},404);
  }
  const device=req.headers.get('X-YS-Device');if(!device)return json({error:'Unauthorized'},401);
+if(path==='/bridge'&&u.searchParams.get('capture')){
+ const projectId=u.searchParams.get('projectId')||'default', key='capture:'+projectId;
+ if(req.method==='GET'){const pending=await this.storage.get(key);return json({id:pending&&Date.now()-pending.time<15000?pending.id:null})}
+ if(req.method==='POST'){
+  let b;try{b=await req.json()}catch{return json({error:'Invalid capture'},400)}
+  const pending=await this.storage.get(key);
+  if(!pending||pending.id!==b.id||Date.now()-pending.time>=15000)return json({error:'Capture expired'},409);
+  if(typeof b.image!=='string'||b.image.length>3000000||!/^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.image))return json({error:'Invalid image'},400);
+  await this.storage.put(key,{...pending,image:b.image});return json({ok:true});
+ }
+ return json({error:'Method not allowed'},405);
+}
 const catalog=await this.storage.get('catalog')||[];let pending=await this.storage.get('pending')||[];
 if(path==='/bridge'&&u.searchParams.get('catalog')){
  if(req.method!=='POST')return json({error:'Method not allowed'},405);
@@ -138,6 +151,19 @@ const persist=async()=>{const r=await db(device,'put',{id:projectId,name:project
   if(name==='get_project')return text({id:projectId,name:projectName,exists:!!saved.exists||known.some(p=>p.id===projectId)});
   if(name==='select_project'){if(typeof a.id!=='string'||!a.id)throw Error('Project ID required');if(!known.some(p=>p.id===a.id)&&!(await db(device,'get',{id:a.id})).exists)throw Error('Project not found');await activate(a.id);return text({active:a.id});}
   if(name==='create_project'){const n=String(a.name||'').trim().slice(0,80);if(!n)throw Error('Name required');const p={id:crypto.randomUUID(),name:n};await this.storage.put('pending',[...pending,p].slice(-20));await activate(p.id);return text(p);}
+  if(name==='capture_viewport'){
+   const key='capture:'+projectId,id=crypto.randomUUID();
+   await this.storage.put(key,{id,time:Date.now()});
+   for(let n=0;n<20;n++){
+    await new Promise(resolve=>setTimeout(resolve,500));
+    const result=await this.storage.get(key);
+    if(result?.id===id&&result.image){
+     await this.storage.delete(key);
+     return reply({content:[{type:'image',mimeType:'image/jpeg',data:result.image.split(',')[1]}]});
+    }
+   }
+   return reply({isError:true,content:[{type:'text',text:'Viewport unavailable. Open this project in the connected YourStudios app and try again.'}]});
+  }
   if(name==='get_scene')return reply({content:[{type:'text',text:JSON.stringify(s)}]});
   const makeMesh=(name,vertices,faces,position=[0,0,0],color='#8fa6b8')=>({id:crypto.randomUUID(),name,kind:'mesh',position,rotation:[0,0,0],scale:[1,1,1],color,vertices,faces});
   if(name==='add_custom_mesh'){
