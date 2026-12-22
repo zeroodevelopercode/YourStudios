@@ -9,7 +9,7 @@ export default function LobbyNav({projects,onOpen,onDelete,onCreate,onRestore}:{
  useEffect(()=>{const h=(e:KeyboardEvent)=>{if(e.key==='Escape'){setNav(false);setDialog('')}};addEventListener('keydown',h);return()=>removeEventListener('keydown',h)},[]);
  const down=(e:React.PointerEvent)=>{start.current={x:e.clientX,from:nav?0:W};moved.current=false};
  const move=(e:React.PointerEvent)=>{const s=start.current;if(!s)return;const dx=e.clientX-s.x;if(!moved.current&&Math.abs(dx)<6)return;if(!moved.current){moved.current=true;e.currentTarget.setPointerCapture(e.pointerId)}setDrag(Math.min(W,Math.max(0,s.from+dx)))};
- const up=()=>{const s=start.current;start.current=null;if(drag!==null){setNav(s?.from===0?drag<W*.3:drag<W*.7);setDrag(null)}};
+ const up=()=>{const s=start.current;start.current=null;if(drag!==null){setNav(s?.from===0?drag<W-40:drag<40);setDrag(null)}};
  const url=localStorage.getItem('ys-connector-url-v1')||'';
  let phone='';try{const k=new URL(url).searchParams.get('key');if(k)phone='YS-PHONE-'+btoa(k).replace(/=+$/,'')}catch{}
  async function copy(s:string){try{await navigator.clipboard.writeText(s);setMsg('Disalin.')}catch{setMsg('Tidak bisa menyalin.')}} 
@@ -18,7 +18,7 @@ export default function LobbyNav({projects,onOpen,onDelete,onCreate,onRestore}:{
  const go=(p:string)=>{setPage(p);setNav(false);setMsg('');setProgress(null)};
  return <div className="ys-shell" onClick={()=>{if(nav)setNav(false)}}>
  <div className={'ys-drawer'+(nav?' open':'')+(drag!==null?' dragging':'')} style={drag!==null?{transform:`translateX(${drag}px)`}:undefined} onClick={e=>e.stopPropagation()} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={e=>{if(moved.current){e.stopPropagation();moved.current=false}}}>
-  <button className="ys-handle" aria-label="Tarik untuk membuka navigasi" aria-expanded={nav} onClick={()=>setNav(!nav)}/>
+  <button className="ys-handle" aria-label="Tarik untuk membuka navigasi" aria-expanded={nav} onClick={e=>{if(nav||e.detail===0)setNav(!nav)}}/>
   <nav>{([[Home,'Lobby','home'],[Plus,'Project baru','new'],[KeyRound,'MCP','mcp'],[RotateCcw,'Recovery','recovery'],[Info,'Credits','credits'],[Mail,'Kontak','contact']] as const).map(([Icon,label,p])=><button key={p} tabIndex={nav?0:-1} className={page===p?'active':''} onClick={()=>{if(p==='new'){setNav(false);setDialog('new');setName('')}else go(p)}}><Icon/>{label}</button>)}</nav>
  </div>
  <div className="ys-page" key={page}>
