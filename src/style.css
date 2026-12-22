@@ -85,3 +85,9 @@ button.active,.primary,button.add{background:#aebfc9;border-color:#aebfc9;color:
 .ys-panel h2,.ys-panel p{margin:0}
 .ys-message{margin-top:12px}
 .dialog{max-height:85vh;overflow:auto}
+
+/* Right-edge landscape handle */
+.ys-handle{position:fixed;top:50%;right:0;bottom:auto;left:auto;transform:translateY(-50%);width:28px;height:64px;z-index:30}
+.ys-handle span{width:4px;height:36px}
+.ys-nav{top:50%;right:34px;bottom:auto;left:auto;max-height:calc(100dvh - 16px);overflow-y:auto;transform:translate(12px,-50%) scale(.94);transform-origin:center right}
+.ys-nav.open{transform:translate(0,-50%) scale(1)}
