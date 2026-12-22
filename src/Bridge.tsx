@@ -13,11 +13,11 @@ export default function Bridge({project,onRemote,visible,projectId}:{project:Pro
  if(stopped)return;
  if(!ready){revision=s.revision;if(s.exists){const p={items:s.items,selected:s.selected};last=JSON.stringify(p);remote.current(p)}else{last=JSON.stringify(latest.current);const w=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({...latest.current,revision})});if(!w.ok)throw Error('Konflik scene, sambungkan ulang');const n=await w.json();revision=n.revision}ready=true;setStatus('Connected');return}
  const local=JSON.stringify(latest.current);
- if(local!==last){if(s.revision!==revision){setStatus('Konflik perubahan. Putuskan lalu sambungkan ulang.');setConnection(null);return}const w=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({...latest.current,revision})});if(!w.ok)throw Error('Konflik scene');const n=await w.json();revision=n.revision;last=local}
+ if(local!==last){if(s.revision!==revision){ready=false;setStatus('Konflik perubahan, menyinkronkan ulang...');return}const w=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({...latest.current,revision})});if(!w.ok)throw Error(w.status===409?'Konflik scene':'Scene ditolak server (terlalu besar/tidak valid)');const n=await w.json();revision=n.revision;last=local}
  else if(s.revision!==revision){const p={items:s.items,selected:s.selected};last=JSON.stringify(p);revision=s.revision;remote.current(p)}
  setStatus('Connected');
  }catch(e){if(!stopped)setStatus(String(e))}finally{busy=false}}
  void tick();const timer=setInterval(tick,1000);return()=>{stopped=true;clearInterval(timer)};
  },[connection]);
- return <div role="status" style={{position:'fixed',bottom:8,right:8,zIndex:20,background:'#20242b',color:'#eee',padding:'6px 10px',borderRadius:5,fontSize:12}}>{status||'MCP belum terhubung'}</div>;
+ return <div role="status" className="mcp-status">{status||'MCP belum terhubung'}</div>;
 }

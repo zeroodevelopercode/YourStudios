@@ -5,7 +5,7 @@ function migrateUrl(value:string){try{const u=new URL(value);if(u.hostname==='yo
 const SESSION='ys-connector-session-v1',URL_KEY='ys-connector-url-v1',KEYS='ys-connector-keys-v1';
 type Connector={id:string;name:string;createdAt:string;enabled:boolean};
 function readKeys():Record<string,string>{try{return JSON.parse(localStorage.getItem(KEYS)||'{}')}catch{return {}}}
-function deviceId(){let id=localStorage.getItem('ys-device-id-v1');if(!id){id=crypto.randomUUID();localStorage.setItem('ys-device-id-v1',id)}return id}
+function deviceId(){let id=localStorage.getItem('ys-device-id-v1');if(!id){id=globalThis.crypto?.randomUUID?.()??Date.now().toString(36)+Math.random().toString(36).slice(2);localStorage.setItem('ys-device-id-v1',id)}return id}
 export default function Connectors(){
  const [session,setSession]=useState(()=>localStorage.getItem(SESSION)||'');
  const [items,setItems]=useState<Connector[]>([]);
@@ -28,7 +28,8 @@ export default function Connectors(){
  <label className="connection-label">API KEY</label><div className="key-value">{key||'Key tersimpan di perangkat lain atau belum tersedia'}</div>
  <label className="connection-label">MCP ENDPOINT</label><div className="endpoint-row"><input readOnly value={url} onFocus={e=>e.currentTarget.select()}/><button onClick={()=>void copy()}><Copy size={16}/>{copied?'Copied':'Copy'}</button></div>
  <button className="regenerate-button" disabled={busy} onClick={()=>void regenerate()}><RefreshCw size={16}/> Regenerate API key</button>
- </>:<p>{message}</p>}
+ </>:<button className="primary" disabled={busy} onClick={()=>{localStorage.removeItem(SESSION);setSession('');void create()}}>Buat API key baru</button>}
+ <ol className="flow"><li><b>HP</b> menyimpan ID device dan API key</li><li><b>Worker</b> memverifikasi hash key</li><li><b>Database</b> menyimpan scene per project</li><li><b>AI (MCP)</b> membaca dan mengubah scene</li></ol>
  <p className="connection-message">{busy?'Memproses…':message}</p>
  </section></main>
 }
