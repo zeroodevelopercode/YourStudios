@@ -1,3 +1,11 @@
+
+const DB='https://glwshrpmbixnrrtomtyi.supabase.co';
+const PUB='sb_publishable_6r0P-BtlaKEtGQE7q0IgpA_7Q5UWvd7';
+async function db(key,op,data={}) {
+ const r=await fetch(DB+'/rest/v1/rpc/ys_access',{method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify({p_key:key,p_op:op,p_data:data})});
+ if(!r.ok)throw Error('Database request failed: '+r.status);
+ return await r.json();
+}
 const kinds=['cube','sphere','cylinder','plane','mesh'];
 const vec={type:'array',items:{type:'number'},minItems:3,maxItems:3};
 const tools=[
@@ -60,7 +68,10 @@ const queryKey=url.searchParams.get('key');const bearerKey=bearer;const key=quer
 const digest=await hash(key),check=await registry.fetch('https://internal/_registry/verify?digest='+digest);
 if(!check.ok)return finish(json({error:'Unauthorized'},401));
 const record=await check.json();if(!record?.enabled||!record?.id)return finish(json({error:'Unauthorized'},401));
-const stub=env.SCENES.get(env.SCENES.idFromName(record.id));return finish(await stub.fetch(req));
+await db(digest,'register',{name:'YourStudios'});
+const stub=env.SCENES.get(env.SCENES.idFromName(record.id));
+const headers=new Headers(req.headers);headers.set('X-YS-Device',digest);
+return finish(await stub.fetch(new Request(req,{headers})));
 }};
 export class Scene {
 constructor(ctx,env){this.ctx=ctx;this.storage=ctx.storage}
@@ -73,17 +84,27 @@ if(path.startsWith('/_registry/')){
  const all=await this.storage.get('connectors')||{};
  if(path==='/_registry/create'){all[b.id]={id:b.id,digest:b.digest,ownerDigest:b.ownerDigest,name:b.name,createdAt:b.createdAt,enabled:true};await this.storage.put('connectors',all);return json({ok:true})}
  if(path==='/_registry/verify'){const digest=u.searchParams.get('digest'),r=Object.values(all).find(x=>x.digest===digest&&x.enabled);return r?json({id:r.id,enabled:true}):json({error:'Not found'},404)}
- if(path==='/_registry/toggle'||path==='/_registry/rotate'||path==='/_registry/rename'){const r=all[b.id],token=(req.headers.get('Authorization')||'').replace(/^Bearer /,''),owner=await hash(token);if(!r||r.ownerDigest!==owner)return json({error:'Not found'},404);if(path.endsWith('toggle'))r.enabled=!!b.enabled;else if(path.endsWith('rename')){if(typeof b.name!=='string'||!b.name.trim()||b.name.trim().length>60)return json({error:'Invalid name'},400);r.name=b.name.trim()}else r.digest=b.digest;await this.storage.put('connectors',all);return json({ok:true})}
+ if(path==='/_registry/toggle'||path==='/_registry/rotate'||path==='/_registry/rename'){const r=all[b.id],token=(req.headers.get('Authorization')||'').replace(/^Bearer /,''),owner=await hash(token);if(!r||r.ownerDigest!==owner)return json({error:'Not found'},404);if(path.endsWith('toggle'))r.enabled=!!b.enabled;else if(path.endsWith('rename')){if(typeof b.name!=='string'||!b.name.trim()||b.name.trim().length>60)return json({error:'Invalid name'},400);r.name=b.name.trim()}else {await db(r.digest,'register',{name:r.name});await db(r.digest,'rotate',{key:b.digest});r.digest=b.digest}await this.storage.put('connectors',all);return json({ok:true})}
  return json({error:'Not found'},404);
  }
- let s=await this.storage.get('scene')||{items:[],selected:null,revision:0};
- if(path==='/bridge'&&req.method==='GET')return json(s);
+ const device=req.headers.get('X-YS-Device');if(!device)return json({error:'Unauthorized'},401);
+const legacy=await this.storage.get('scene')||{items:[],selected:null,revision:0};
+const projectId=path==='/bridge'?(u.searchParams.get('projectId')||'default'):(await this.storage.get('activeProject')||'default');
+if(path==='/bridge'&&req.method==='GET')await this.storage.put('activeProject',projectId);
+let saved=await db(device,'get',{id:projectId});
+if(!saved.exists&&projectId==='default'&&legacy.items.length){
+ const migrated=await db(device,'put',{id:projectId,name:'YourStudios',revision:0,scene:{items:legacy.items,selected:legacy.selected}});
+ saved=await db(device,'get',{id:projectId});
+}
+let s=saved.exists?{items:saved.items||[],selected:saved.selected??null,revision:saved.revision}:{items:[],selected:null,revision:0};
+const persist=async()=>{const r=await db(device,'put',{id:projectId,revision:s.revision-1,scene:{items:s.items,selected:s.selected}});if(r.conflict)throw Error('Scene conflict');};
+ if(path==='/bridge'&&req.method==='GET')return json({...s,exists:!!saved.exists});
  if(req.method!=='POST')return json({error:'Method not allowed'},405);
  let m;try{const body=await req.text();if(body.length>1000000)return json({error:'Too large'},413);m=JSON.parse(body)}catch{return json({error:'Invalid JSON'},400)}
  if(path==='/bridge'){
   if(!Array.isArray(m.items)||m.items.length>500||!m.items.every(valid))return json({error:'Invalid scene'},400);
   if(m.revision!==s.revision)return json(s,409);
-  s={items:m.items,selected:m.selected??null,revision:s.revision+1};await this.storage.put('scene',s);return json(s);
+  s={items:m.items,selected:m.selected??null,revision:s.revision+1};await persist();return json(s);
  }
  const reply=result=>json({jsonrpc:'2.0',id:m.id,result});
  if(m.id===undefined)return new Response(null,{status:202});
@@ -129,7 +150,7 @@ if(path.startsWith('/_registry/')){
   else if(name==='update_shape'){const i=s.items.find(i=>i.id===a.id);if(!i)throw Error('Shape not found');const n={...i};for(const k of ['position','rotation','scale','color'])if(a[k]!==undefined)n[k]=a[k];if(!valid(n))throw Error('Invalid shape');Object.assign(i,n)}
   else if(name==='delete_shape'){if(!s.items.some(i=>i.id===a.id))throw Error('Shape not found');s.items=s.items.filter(i=>i.id!==a.id);if(s.selected===a.id)s.selected=null}
   else throw Error('Unknown tool');
-  s.revision++;await this.storage.put('scene',s);return reply({content:[{type:'text',text:JSON.stringify(s)}]});
+  s.revision++;await persist();return reply({content:[{type:'text',text:JSON.stringify(s)}]});
  }catch(e){return reply({isError:true,content:[{type:'text',text:e.message}]})}
 }
 }
