@@ -48,6 +48,7 @@ if(path==='/connectors'){
  if(!bearer)return finish(json({error:'Missing connector management session'},401));
  const ownerDigest=await hash(bearer);
  if(body.action==='revoke'||body.action==='enable')return finish(await registry.fetch('https://internal/_registry/toggle',{method:'POST',headers:{Authorization:'Bearer '+bearer},body:JSON.stringify({id:body.id,enabled:body.action==='enable'})}));
+ if(body.action==='rename')return finish(await registry.fetch('https://internal/_registry/rename',{method:'POST',headers:{Authorization:'Bearer '+bearer},body:JSON.stringify({id:body.id,name:body.name})}));
  if(body.action==='rotate'){
   const key=randomKey(),digest=await hash(key),r=await registry.fetch('https://internal/_registry/rotate',{method:'POST',headers:{Authorization:'Bearer '+bearer},body:JSON.stringify({id:body.id,digest})});
   if(!r.ok)return finish(r);return finish(json({id:body.id,key,url:`${url.origin}/mcp?key=${encodeURIComponent(key)}`}));
@@ -72,7 +73,7 @@ if(path.startsWith('/_registry/')){
  const all=await this.storage.get('connectors')||{};
  if(path==='/_registry/create'){all[b.id]={id:b.id,digest:b.digest,ownerDigest:b.ownerDigest,name:b.name,createdAt:b.createdAt,enabled:true};await this.storage.put('connectors',all);return json({ok:true})}
  if(path==='/_registry/verify'){const digest=u.searchParams.get('digest'),r=Object.values(all).find(x=>x.digest===digest&&x.enabled);return r?json({id:r.id,enabled:true}):json({error:'Not found'},404)}
- if(path==='/_registry/toggle'||path==='/_registry/rotate'){const r=all[b.id],token=(req.headers.get('Authorization')||'').replace(/^Bearer /,''),owner=await hash(token);if(!r||r.ownerDigest!==owner)return json({error:'Not found'},404);if(path.endsWith('toggle'))r.enabled=!!b.enabled;else r.digest=b.digest;await this.storage.put('connectors',all);return json({ok:true})}
+ if(path==='/_registry/toggle'||path==='/_registry/rotate'||path==='/_registry/rename'){const r=all[b.id],token=(req.headers.get('Authorization')||'').replace(/^Bearer /,''),owner=await hash(token);if(!r||r.ownerDigest!==owner)return json({error:'Not found'},404);if(path.endsWith('toggle'))r.enabled=!!b.enabled;else if(path.endsWith('rename')){if(typeof b.name!=='string'||!b.name.trim()||b.name.trim().length>60)return json({error:'Invalid name'},400);r.name=b.name.trim()}else r.digest=b.digest;await this.storage.put('connectors',all);return json({ok:true})}
  return json({error:'Not found'},404);
  }
  let s=await this.storage.get('scene')||{items:[],selected:null,revision:0};
