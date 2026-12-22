@@ -99,3 +99,13 @@ button.active,.primary,button.add{background:#aebfc9;border-color:#aebfc9;color:
 .ys-nav{top:auto;bottom:62px;right:8px;left:auto;max-height:calc(100dvh - 70px);transform:translate(12px,12px) scale(.94);transform-origin:bottom right;transition:opacity .18s ease,transform .18s ease,visibility .18s;-webkit-transition:opacity .18s ease,-webkit-transform .18s ease,visibility .18s}
 .ys-nav.open{transform:translate(0,0) scale(1)}
 .ys-pages{padding-right:64px}
+
+/* Landscape: straight grip on right edge, safely below top corner */
+.ys-handle{position:fixed;top:18px;right:0;bottom:auto;left:auto;transform:none;width:24px;height:56px;background:transparent;border:0;z-index:30}
+.ys-handle .ys-corner{display:none}
+.ys-handle::after{content:"";display:block;width:4px;height:36px;background:#fff;border-radius:5px!important;box-shadow:0 0 6px #ffffff33}
+.ys-nav{top:18px;right:30px;bottom:auto;left:auto;max-height:calc(100dvh - 36px);transform:translateX(12px) scale(.96);transform-origin:top right}
+.ys-nav.open{transform:translateX(0) scale(1)}
+.ys-list:has(>p:only-child){height:100%;align-items:center;justify-content:center}
+.ys-list>p:only-child{margin:0;text-align:center}
+.ys-pages:has(.ys-list>p:only-child){padding:0}
