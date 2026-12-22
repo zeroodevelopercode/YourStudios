@@ -60,3 +60,28 @@ button,select,.file-open-button{border-radius:8px;transition:background-color .1
 .recovery-box{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
 .recovery-box textarea{width:100%;min-height:70px;resize:vertical;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px;font:12px monospace}
 .recovery-box button{align-self:flex-start}
+
+/* Landscape navigation */
+*{border-radius:5px!important;-webkit-tap-highlight-color:transparent!important}
+button,input,select,a,textarea{outline:none}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:1px solid #aeb8c4;outline-offset:2px}
+button,select,.file-open-button{background:#20232a;border-color:#343842;color:#e9edf2}
+button.active,.primary,button.add{background:#aebfc9;border-color:#aebfc9;color:#11151a}
+.ys-shell{height:100%;position:relative;overflow:hidden;background:var(--bg)}
+.ys-handle{position:fixed;right:12px;top:8px;z-index:30;width:48px;height:24px;min-width:0;min-height:0;padding:0;background:transparent;border:0}
+.ys-handle span{display:block;width:36px;height:4px;background:#fff;border-radius:5px!important;box-shadow:0 0 8px #ffffff44}
+.ys-nav{position:fixed;right:12px;top:36px;z-index:29;display:flex;flex-direction:column;gap:6px;align-items:center;opacity:0;visibility:hidden;transform:translateY(-12px) scale(.94);transform-origin:top right;transition:opacity .2s,transform .24s ease,visibility .2s;-webkit-transition:opacity .2s,-webkit-transform .24s ease,visibility .2s;pointer-events:none}
+.ys-nav.open{opacity:1;visibility:visible;transform:translateY(0) scale(1);pointer-events:auto}
+.ys-nav button{width:40px;height:40px;min-width:40px;padding:0;border:1px solid #59616c;background:#252a32;border-radius:50%!important;box-shadow:0 2px 8px #0005}
+.ys-pages{height:100%;overflow:auto;padding:24px 72px 20px 18px;animation:ys-slide .24s ease both;-webkit-animation:ys-slide .24s ease both}
+@keyframes ys-slide{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
+@-webkit-keyframes ys-slide{from{opacity:0;-webkit-transform:translateX(18px)}to{opacity:1;-webkit-transform:translateX(0)}}
+.ys-list{display:flex;flex-direction:column;gap:2px}
+.ys-project{display:flex;align-items:center;border-bottom:1px solid #ffffff12}
+.ys-project button{background:transparent;border:0}
+.ys-project button:first-child{flex:1;justify-content:flex-start;text-align:left;padding:12px 6px}
+.ys-panel{display:flex;flex-direction:column;align-items:flex-start;gap:10px;max-width:640px}
+.ys-panel input{width:100%}
+.ys-panel h2,.ys-panel p{margin:0}
+.ys-message{margin-top:12px}
+.dialog{max-height:85vh;overflow:auto}
