@@ -29,8 +29,8 @@ export default function Connectors(){
  }
  async function restore(){
   setBusy(true);try{
-   const code=restoreCode.trim();if(!code.startsWith('YS1-'))throw Error('Kode pemulihan tidak valid');
-   const d=JSON.parse(decodeURIComponent(escape(atob(code.slice(4)))));
+   const code=restoreCode.trim();
+   const d=code.startsWith('YS1-')?JSON.parse(decodeURIComponent(escape(atob(code.slice(4))))):{v:1,url:code,session:'',keys:{}};
    const u=new URL(d.url);if(d.v!==1||u.origin!==API||u.pathname!=='/mcp'||!u.searchParams.get('key')||typeof d.session!=='string')throw Error('Kode pemulihan tidak valid');
    const rr=await fetch(API+'/bridge?restore=1&key='+encodeURIComponent(u.searchParams.get('key')!),{headers:{'Content-Type':'application/json'}});
    if(!rr.ok)throw Error('Kode tidak diterima server. Pastikan Worker terbaru aktif.');
@@ -56,7 +56,7 @@ export default function Connectors(){
  {session&&url&&<button onClick={makeBackup}>Buat kode pemulihan</button>}
  {backup&&<><textarea readOnly value={backup} onFocus={e=>e.currentTarget.select()} aria-label="Kode pemulihan"/><button onClick={()=>void copyBackup()}>Salin kode</button></>}
  <button onClick={()=>setRestoreOpen(!restoreOpen)}>Pulihkan dengan kode</button>
- {restoreOpen&&<><textarea value={restoreCode} onChange={e=>setRestoreCode(e.target.value)} placeholder="Tempel kode YS1-..." aria-label="Kode pemulihan"/><button disabled={busy||!restoreCode.trim()} onClick={()=>void restore()}>Pulihkan project</button></>}
+ {restoreOpen&&<><textarea value={restoreCode} onChange={e=>setRestoreCode(e.target.value)} placeholder="Tempel kode YS1-... atau URL MCP lama" aria-label="Kode pemulihan"/><button disabled={busy||!restoreCode.trim()} onClick={()=>void restore()}>Pulihkan project</button></>}
  </div>
  <ol className="flow"><li><b>HP</b> menyimpan ID device dan API key</li><li><b>Worker</b> memverifikasi hash key</li><li><b>Database</b> menyimpan scene per project</li><li><b>AI (MCP)</b> membaca dan mengubah scene</li></ol>
  <p className="connection-message">{busy?'Memproses…':message}</p>
