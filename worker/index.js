@@ -102,7 +102,7 @@ if(path==='/bridge'&&u.searchParams.get('capture')){
   let b;try{b=await req.json()}catch{return json({error:'Invalid capture'},400)}
   const pending=await this.storage.get(key);
   if(!pending||pending.id!==b.id||Date.now()-pending.time>=15000)return json({error:'Capture expired'},409);
-  if(typeof b.image!=='string'||b.image.length>3000000||!/^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.image))return json({error:'Invalid image'},400);
+  if(typeof b.image!=='string'||b.image.length>3000000||!b.image.startsWith('data:image/jpeg;base64,')||!/^[A-Za-z0-9+/=]+$/.test(b.image.slice(23)))return json({error:'Invalid image'},400);
   await this.storage.put(key,{...pending,image:b.image});return json({ok:true});
  }
  return json({error:'Method not allowed'},405);
