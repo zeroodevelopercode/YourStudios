@@ -9,6 +9,9 @@ async function db(key,op,data={}) {
 const kinds=['cube','sphere','cylinder','plane','mesh'];
 const vec={type:'array',items:{type:'number'},minItems:3,maxItems:3};
 const tools=[
+{name:'list_projects',description:'List saved projects for this device',inputSchema:{type:'object',properties:{}}},
+{name:'get_project',description:'Get active project ID and name',inputSchema:{type:'object',properties:{}}},
+{name:'select_project',description:'Select an existing project by external ID',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']}}},
 {name:'get_scene',description:'Read the active YourStudios 3D scene',inputSchema:{type:'object',properties:{}}},
 {name:'add_shape',description:'Add a cube, sphere, cylinder, or plane',inputSchema:{type:'object',properties:{kind:{type:'string',enum:['cube','sphere','cylinder','plane']},position:vec},required:['kind']}},
 {name:'add_mesh',description:'Alias for add_custom_mesh: create custom editable mesh geometry from vertices and polygon faces.',inputSchema:{type:'object',properties:{name:{type:'string'},vertices:{type:'array',items:{type:'array',items:{type:'number'},minItems:3,maxItems:3},minItems:3,maxItems:5000},faces:{type:'array',items:{type:'array',items:{type:'integer'},minItems:3,maxItems:16},minItems:1,maxItems:10000},position:vec,color:{type:'string'}},required:['vertices','faces']}},
@@ -114,6 +117,9 @@ const persist=async()=>{const r=await db(device,'put',{id:projectId,revision:s.r
  if(m.method!=='tools/call')return json({jsonrpc:'2.0',id:m.id,error:{code:-32601,message:'Method not found'}});
  try{
   const requested=m.params?.name,a=m.params?.arguments||{};const name=({add_mesh:'add_custom_mesh',add_sweep:'add_bezier_curve',add_extrude:'extrude_polygon'})[requested]||requested;
+  if(name==='list_projects'){const rows=await db(device,'list');return reply({content:[{type:'text',text:JSON.stringify({active:projectId,projects:rows.map(p=>({id:p.external_id,name:p.name,revision:p.revision}))})}]});}
+  if(name==='get_project')return reply({content:[{type:'text',text:JSON.stringify({id:projectId,name:saved.name||'YourStudios',exists:!!saved.exists})}]});
+  if(name==='select_project'){if(typeof a.id!=='string'||!a.id)throw Error('Project ID required');const target=await db(device,'get',{id:a.id});if(!target.exists)throw Error('Project not found');await this.storage.put('activeProject',a.id);return reply({content:[{type:'text',text:JSON.stringify({id:a.id,name:target.name})}]});}
   if(name==='get_scene')return reply({content:[{type:'text',text:JSON.stringify(s)}]});
   const makeMesh=(name,vertices,faces,position=[0,0,0],color='#8fa6b8')=>({id:crypto.randomUUID(),name,kind:'mesh',position,rotation:[0,0,0],scale:[1,1,1],color,vertices,faces});
   if(name==='add_custom_mesh'){
